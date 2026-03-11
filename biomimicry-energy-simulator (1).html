@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BiomimicryEnergy Pro | Renewable Simulation Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════════════════════ */
+:root {
+  --bg:       #050b12;
+  --glass:    rgba(255,255,255,0.04);
+  --glass2:   rgba(255,255,255,0.07);
+  --border:   rgba(255,255,255,0.09);
+  --border2:  rgba(255,255,255,0.15);
+  --green:    #00e5a0;
+  --orange:   #ff7c2a;
+  --blue:     #2af4ff;
+  --yellow:   #ffd060;
+  --red:      #ff4f6e;
+  --violet:   #b48aff;
+  --text:     #dde8f0;
+  --muted:    rgba(200,225,240,0.45);
+  --mono:     'JetBrains Mono', monospace;
+  --display:  'Exo 2', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;}
+body{
+  font-family:var(--display);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.5;
+}
+
+/* ═══════════════════════════════════════════════════════
+   BACKGROUND
+═══════════════════════════════════════════════════════ */
+.bg-layer{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.bg-layer canvas{width:100%;height:100%;display:block;}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 800px 600px at 10% 20%, rgba(0,229,160,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 600px 500px at 90% 80%, rgba(42,244,255,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 500px 400px at 50% 50%, rgba(255,124,42,0.03) 0%, transparent 60%);
+  pointer-events:none;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,229,160,0.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,160,0.018) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════════ */
+header{
+  position:relative;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  background:rgba(5,11,18,0.9);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+}
+.logo-mark{
+  display:flex;align-items:center;gap:12px;
+}
+.logo-icon{
+  width:36px;height:36px;border-radius:8px;
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+}
+.logo-text{
+  font-size:1.1rem;font-weight:800;letter-spacing:0.5px;
+  background:linear-gradient(90deg,var(--green),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo-text small{
+  display:block;font-size:0.6rem;letter-spacing:3px;font-weight:400;
+  font-family:var(--mono);-webkit-text-fill-color:var(--muted);color:var(--muted);
+}
+.header-tags{display:flex;gap:8px;align-items:center;}
+.htag{
+  padding:4px 10px;border-radius:20px;font-size:0.65rem;
+  font-family:var(--mono);letter-spacing:1px;
+  border:1px solid;
+}
+.htag-g{border-color:rgba(0,229,160,0.4);color:var(--green);background:rgba(0,229,160,0.07);}
+.htag-b{border-color:rgba(42,244,255,0.4);color:var(--blue);background:rgba(42,244,255,0.07);}
+
+/* ─── Module Nav Tabs ─── */
+.module-nav{
+  cursor:pointer;font-family:var(--mono);letter-spacing:1.5px;
+  font-size:0.68rem;transition:all 0.25s;outline:none;
+  padding:7px 18px;border-radius:6px;font-weight:600;
+}
+.module-nav.active.htag-g{
+  background:rgba(0,229,160,0.2);border-color:var(--green);
+  box-shadow:0 0 16px rgba(0,229,160,0.25),inset 0 0 8px rgba(0,229,160,0.1);
+  color:var(--green);
+}
+.module-nav.active.htag-b{
+  background:rgba(42,244,255,0.2);border-color:var(--blue);
+  box-shadow:0 0 16px rgba(42,244,255,0.25),inset 0 0 8px rgba(42,244,255,0.1);
+  color:var(--blue);
+}
+.module-nav:not(.active){opacity:0.55;}
+.module-nav:hover:not(.active){opacity:0.85;}
+
+/* ─── Module Sections ─── */
+.module-section{
+  display:none;
+  animation:moduleIn 0.35s ease;
+}
+.module-section.visible{display:block;}
+@keyframes moduleIn{
+  from{opacity:0;transform:translateY(12px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.live-indicator{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:0.65rem;letter-spacing:2px;color:var(--muted);
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:livepulse 1.8s ease-in-out infinite;}
+@keyframes livepulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.8)}}
+
+/* ═══════════════════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════════════════ */
+.section-header{
+  position:relative;z-index:10;
+  display:flex;align-items:center;gap:14px;
+  padding:14px 28px 10px;
+  border-bottom:1px solid var(--border);
+}
+.sec-badge{
+  padding:5px 14px;border-radius:4px;
+  font-family:var(--mono);font-size:0.65rem;letter-spacing:2px;text-transform:uppercase;
+  font-weight:500;
+}
+.sec-badge-wind{background:rgba(0,229,160,0.12);border:1px solid rgba(0,229,160,0.3);color:var(--green);}
+.sec-badge-solar{background:rgba(255,208,96,0.12);border:1px solid rgba(255,208,96,0.3);color:var(--yellow);}
+.sec-title{font-size:1rem;font-weight:700;letter-spacing:0.5px;}
+.sec-subtitle{font-size:0.72rem;color:var(--muted);font-family:var(--mono);}
+
+/* ═══════════════════════════════════════════════════════
+   THREE-COLUMN LAYOUT
+═══════════════════════════════════════════════════════ */
+.sim-layout{
+  position:relative;z-index:10;
+  display:grid;
+  grid-template-columns:270px 1fr 270px;
+  gap:16px;
+  padding:14px 20px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PANELS
+═══════════════════════════════════════════════════════ */
+.panel{
+  background:var(--glass);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:16px;
+  backdrop-filter:blur(10px);
+  position:relative;overflow:hidden;
+}
+.panel::before{
+  content:'';position:absolute;top:-1px;left:-1px;
+  width:40px;height:40px;
+  border-top:2px solid;border-left:2px solid;
+  border-radius:10px 0 0 0;
+  border-color:var(--accent-color,var(--green));
+  opacity:0.5;
+}
+.panel::after{
+  content:'';position:absolute;bottom:-1px;right:-1px;
+  width:40px;height:40px;
+  border-bottom:2px solid;border-right:2px solid;
+  border-radius:0 0 10px 0;
+  border-color:var(--accent-color,var(--green));
+  opacity:0.3;
+}
+.panel-head{
+  font-family:var(--mono);font-size:0.62rem;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent-color,var(--green));
+  margin-bottom:14px;padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:7px;
+}
+.panel-head::before{
+  content:'';width:5px;height:5px;border-radius:50%;
+  background:var(--accent-color,var(--green));
+  box-shadow:0 0 8px var(--accent-color,var(--green));
+  flex-shrink:0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   CONTROLS
+═══════════════════════════════════════════════════════ */
+.ctrl{margin-bottom:13px;}
+.ctrl-row{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-size:0.7rem;letter-spacing:0.5px;color:var(--muted);margin-bottom:5px;
+}
+.ctrl-row .val{
+  font-family:var(--mono);font-size:0.82rem;
+  color:var(--accent-color,var(--green));font-weight:500;
+}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:3px;cursor:pointer;
+  background:linear-gradient(90deg,var(--accent-color,var(--green)) var(--p,40%),rgba(255,255,255,0.1) var(--p,40%));
+  border-radius:2px;outline:none;
+  transition:background 0.1s;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--accent-color,var(--green));
+  box-shadow:0 0 7px var(--accent-color,var(--green));cursor:pointer;
+}
+select{
+  width:100%;background:rgba(0,0,0,0.4);border:1px solid var(--border);
+  color:var(--text);padding:7px 10px;border-radius:5px;
+  font-family:var(--mono);font-size:0.75rem;outline:none;cursor:pointer;
+  margin-top:4px;
+}
+select option{background:#0a1520;}
+
+/* ═══════════════════════════════════════════════════════
+   DESIGN TABS
+═══════════════════════════════════════════════════════ */
+.design-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.dtab{
+  padding:8px 5px;border:1px solid var(--border);border-radius:5px;
+  background:rgba(255,255,255,0.03);color:var(--muted);
+  font-family:var(--mono);font-size:0.62rem;letter-spacing:1px;text-transform:uppercase;
+  cursor:pointer;transition:all 0.2s;text-align:center;line-height:1.4;
+}
+.dtab:hover{border-color:rgba(0,229,160,0.35);color:var(--text);}
+.dtab.active{
+  background:rgba(255,124,42,0.15);border-color:var(--orange);
+  color:var(--orange);box-shadow:0 0 14px rgba(255,124,42,0.2),inset 0 0 8px rgba(255,124,42,0.08);
+}
+.dtab-icon{font-size:1.1rem;display:block;margin-bottom:3px;}
+
+/* ═══════════════════════════════════════════════════════
+   METRICS
+═══════════════════════════════════════════════════════ */
+.metric{
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);
+  border-radius:6px;padding:10px 12px;margin-bottom:8px;
+  position:relative;overflow:hidden;
+}
+.metric::after{
+  content:'';position:absolute;bottom:0;left:0;height:2px;
+  width:var(--fill,50%);
+  background:var(--mc,var(--green));
+  box-shadow:0 0 6px var(--mc,var(--green));
+  transition:width 0.5s cubic-bezier(.4,0,.2,1);
+}
+.metric-label{font-size:0.6rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);}
+.metric-val{
+  font-family:'Exo 2',sans-serif;font-weight:800;
+  font-size:1.45rem;color:var(--mc,var(--green));line-height:1.15;margin-top:2px;
+}
+.metric-unit{font-size:0.65rem;color:var(--muted);margin-left:3px;font-family:var(--mono);font-weight:300;}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+
+/* ═══════════════════════════════════════════════════════
+   CENTER VIZ PANEL
+═══════════════════════════════════════════════════════ */
+.viz-center{
+  display:flex;flex-direction:column;gap:10px;
+}
+.canvas-wrap{
+  position:relative;border-radius:8px;overflow:hidden;
+  background:rgba(0,0,0,0.25);border:1px solid var(--border);
+}
+canvas.main-canvas{display:block;width:100%;}
+canvas.overlay-canvas{position:absolute;inset:0;pointer-events:none;}
+
+.design-info{
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);
+  border-radius:6px;padding:10px 14px;
+  font-size:0.72rem;color:var(--muted);line-height:1.6;text-align:center;
+}
+.design-info strong{
+  display:block;font-family:'Exo 2',sans-serif;font-weight:700;
+  font-size:0.85rem;letter-spacing:0.5px;
+  color:var(--orange);margin-bottom:3px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   SECTION DIVIDER
+═══════════════════════════════════════════════════════ */
+.section-divider{
+  position:relative;z-index:10;
+  height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);
+  margin:4px 0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   CHARTS ROW
+═══════════════════════════════════════════════════════ */
+.charts-row{
+  position:relative;z-index:10;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  padding:14px 20px 20px;
+}
+.chart-card{
+  background:var(--glass);border:1px solid var(--border);
+  border-radius:8px;padding:12px;
+  position:relative;
+}
+.chart-card::before,.chart-card::after{
+  content:'';position:absolute;width:7px;height:7px;
+  border-color:rgba(0,229,160,0.2);border-style:solid;
+}
+.chart-card::before{top:-1px;left:-1px;border-width:1px 0 0 1px;border-radius:8px 0 0 0;}
+.chart-card::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;border-radius:0 0 8px 0;}
+.chart-title{
+  font-family:var(--mono);font-size:0.6rem;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:7px;
+}
+.chart-card canvas{max-height:120px;}
+
+/* ═══════════════════════════════════════════════════════
+   POWER CONE (Maple Seed)
+═══════════════════════════════════════════════════════ */
+.powercone-wrap{
+  display:flex;justify-content:center;margin-top:6px;
+}
+#powerCone{
+  width:60px;height:60px;border-radius:50%;
+  background:conic-gradient(from 0deg,#ffd060,#ff7c2a,#ffd060);
+  opacity:0;transition:opacity 0.4s;
+  box-shadow:0 0 20px rgba(255,208,96,0.4);
+}
+#powerCone.visible{opacity:1;}
+
+/* ═══════════════════════════════════════════════════════
+   FOOTER STATUS BAR
+═══════════════════════════════════════════════════════ */
+.statusbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  background:rgba(5,11,18,0.95);border-top:1px solid var(--border);
+  padding:5px 20px;display:flex;gap:24px;align-items:center;
+  font-family:var(--mono);font-size:0.62rem;letter-spacing:1.5px;color:var(--muted);
+}
+.sb-item{display:flex;align-items:center;gap:6px;}
+.sb-dot{width:5px;height:5px;border-radius:50%;}
+
+/* ═══════════════════════════════════════════════════════
+   SOLAR PANEL SPECIFIC
+═══════════════════════════════════════════════════════ */
+.solar-panel-visual{
+  width:100%;height:200px;border-radius:6px;
+  position:relative;overflow:hidden;
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);
+}
+.sol-ray{
+  position:absolute;width:2px;
+  background:linear-gradient(to bottom,rgba(255,208,96,0.8),transparent);
+  animation:rayfall linear infinite;
+  transform-origin:top center;
+}
+@keyframes rayfall{
+  0%{transform:translateY(-60px) scaleY(0.5);opacity:0}
+  20%{opacity:1}
+  80%{opacity:0.8}
+  100%{transform:translateY(220px) scaleY(1.5);opacity:0}
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(0,229,160,0.2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────── -->
+<header>
+  <div class="logo-mark">
+    <div class="logo-icon">🌿</div>
+    <div class="logo-text">
+      BiomimicryEnergy Pro
+      <small>RENEWABLE SIMULATION PLATFORM v3.0</small>
+    </div>
+  </div>
+  <div class="header-tags">
+    <button class="htag htag-g module-nav active" id="navWind" onclick="switchModule('wind')">🌬️ WIND MODULE</button>
+    <button class="htag htag-b module-nav" id="navSolar" onclick="switchModule('solar')">☀️ SOLAR MODULE</button>
+  </div>
+  <div class="live-indicator">
+    <span class="live-dot"></span>SIMULATION LIVE
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════
+     SECTION 1 — WIND TURBINE
+════════════════════════════════════════════════════ -->
+<div class="module-section visible" id="moduleWind">
+<div class="section-header">
+  <span class="sec-badge sec-badge-wind">§ 01</span>
+  <div>
+    <div class="sec-title">Wind Turbine Biomimicry Simulator</div>
+    <div class="sec-subtitle">Betz limit · Aerodynamics · Nature-Inspired Blade Design</div>
+  </div>
+</div>
+
+<div class="sim-layout" id="windLayout">
+
+  <!-- LEFT: Wind Controls -->
+  <div class="panel" style="--accent-color:var(--green)">
+    <div class="panel-head">Wind Parameters</div>
+
+    <div class="design-tabs" id="windTabs">
+      <button class="dtab active" data-wdesign="conv"><span class="dtab-icon">⚙️</span>Conventional</button>
+      <button class="dtab" data-wdesign="owl"><span class="dtab-icon">🦉</span>Owl Turbine</button>
+      <button class="dtab" data-wdesign="whale"><span class="dtab-icon">🐋</span>Whale Turbine</button>
+      <button class="dtab" data-wdesign="maple"><span class="dtab-icon">🍁</span>Maple Seed</button>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-row">Wind Speed <span class="val" id="vWS">10</span> m/s</div>
+      <input type="range" id="sWS" min="0" max="25" value="10" step="0.5">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Turbulence Level <span class="val" id="vTurb">20</span>%</div>
+      <input type="range" id="sTurb" min="0" max="100" value="20">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Blade Pitch Angle <span class="val" id="vPitch">8</span>°</div>
+      <input type="range" id="sPitch" min="0" max="30" value="8">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Blade Length <span class="val" id="vBL">45</span> m</div>
+      <input type="range" id="sBL" min="10" max="80" value="45">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Air Density <span class="val" id="vRho">1.22</span> kg/m³</div>
+      <input type="range" id="sRho" min="1.0" max="1.3" step="0.01" value="1.22">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Rotation Speed <span class="val" id="vRPM">12</span> RPM</div>
+      <input type="range" id="sRPM" min="5" max="25" value="12">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row" style="margin-bottom:4px;">Blade Surface Texture</div>
+      <select id="selTexture">
+        <option>Smooth</option>
+        <option>Owl Serrations</option>
+        <option>Whale Tubercles</option>
+        <option>Maple Seed Shape</option>
+      </select>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row" style="margin-bottom:4px;">Number of Blades</div>
+      <select id="selBlades">
+        <option value="2">2 Blades</option>
+        <option value="3" selected>3 Blades</option>
+        <option value="4">4 Blades</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- CENTER: Wind Viz -->
+  <div class="viz-center">
+    <div class="canvas-wrap" style="height:340px;">
+      <canvas id="windCanvas" class="main-canvas" height="340"></canvas>
+      <canvas id="windParticles" class="overlay-canvas"></canvas>
+    </div>
+    <div class="powercone-wrap">
+      <div id="powerCone"></div>
+    </div>
+    <div class="design-info" id="windInfo">
+      <strong>NACA 0012 — Conventional Configuration</strong>
+      Standard aerodynamic profile · Betz limit 59.3% · Pitch-optimised rotor
+    </div>
+  </div>
+
+  <!-- RIGHT: Wind Metrics -->
+  <div class="panel" style="--accent-color:var(--green)">
+    <div class="panel-head">Live Performance</div>
+    <div class="metric" style="--mc:var(--green)">
+      <div class="metric-label">Power Generation</div>
+      <div class="metric-val" id="mWPow">0<span class="metric-unit">kW</span></div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric" style="--mc:var(--blue)">
+        <div class="metric-label">Lift Coeff CL</div>
+        <div class="metric-val" id="mWCL">0</div>
+      </div>
+      <div class="metric" style="--mc:var(--red)">
+        <div class="metric-label">Drag Coeff CD</div>
+        <div class="metric-val" id="mWCD">0</div>
+      </div>
+    </div>
+    <div class="metric" style="--mc:var(--blue)">
+      <div class="metric-label">Lift-to-Drag Ratio</div>
+      <div class="metric-val" id="mWLD">0</div>
+    </div>
+    <div class="metric" style="--mc:var(--green)">
+      <div class="metric-label">Efficiency</div>
+      <div class="metric-val" id="mWEff">0<span class="metric-unit">%</span></div>
+    </div>
+    <div class="metric" style="--mc:var(--yellow)">
+      <div class="metric-label">Noise Pollution</div>
+      <div class="metric-val" id="mWNoise">0<span class="metric-unit">dB</span></div>
+    </div>
+    <div class="metric" style="--mc:var(--red)">
+      <div class="metric-label">Energy Loss</div>
+      <div class="metric-val" id="mWLoss">0<span class="metric-unit">%</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Wind charts -->
+<div class="charts-row" id="windCharts">
+  <div class="chart-card">
+    <div class="chart-title">▸ Efficiency Comparison</div>
+    <canvas id="cEff"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">▸ Power vs Wind Speed (kW)</div>
+    <canvas id="cPow"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">▸ Turbine Noise (dB)</div>
+    <canvas id="cNoise"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">▸ Lift-to-Drag Ratio</div>
+    <canvas id="cLD"></canvas>
+  </div>
+</div>
+
+</div><!-- end #moduleWind -->
+
+<!-- ════════════════════════════════════════════════════
+     SECTION 2 — SOLAR PANEL
+════════════════════════════════════════════════════ -->
+<div class="module-section" id="moduleSolar">
+<div class="section-header">
+  <span class="sec-badge sec-badge-solar">§ 02</span>
+  <div>
+    <div class="sec-title">Solar Panel Biomimicry Simulator</div>
+    <div class="sec-subtitle">Photovoltaics · Surface Nanostructures · Bio-Inspired Light Harvesting</div>
+  </div>
+</div>
+
+<div class="sim-layout" id="solarLayout">
+
+  <!-- LEFT: Solar Controls -->
+  <div class="panel" style="--accent-color:var(--yellow)">
+    <div class="panel-head">Solar Parameters</div>
+
+    <div class="design-tabs" id="solarTabs">
+      <button class="dtab active" data-sdesign="conv"><span class="dtab-icon">☀️</span>Conventional</button>
+      <button class="dtab" data-sdesign="leaf"><span class="dtab-icon">🌿</span>Leaf Inspired</button>
+      <button class="dtab" data-sdesign="butterfly"><span class="dtab-icon">🦋</span>Butterfly Wing</button>
+      <button class="dtab" data-sdesign="moth"><span class="dtab-icon">🌑</span>Moth Eye</button>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-row">Solar Irradiance <span class="val" id="vIrr">800</span> W/m²</div>
+      <input type="range" id="sIrr" min="200" max="1000" value="800" style="--accent-color:var(--yellow)">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Panel Tilt Angle <span class="val" id="vTilt">30</span>°</div>
+      <input type="range" id="sTilt" min="0" max="60" value="30" style="--accent-color:var(--yellow)">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Temperature <span class="val" id="vTemp">25</span>°C</div>
+      <input type="range" id="sTemp" min="10" max="50" value="25" style="--accent-color:var(--yellow)">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Dust Level <span class="val" id="vDust">10</span>%</div>
+      <input type="range" id="sDust" min="0" max="100" value="10" style="--accent-color:var(--yellow)">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Panel Area <span class="val" id="vArea">5</span> m²</div>
+      <input type="range" id="sArea" min="1" max="10" value="5" style="--accent-color:var(--yellow)">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row">Anti-Reflective Coating <span class="val" id="vARC">60</span>%</div>
+      <input type="range" id="sARC" min="0" max="100" value="60" style="--accent-color:var(--yellow)">
+    </div>
+  </div>
+
+  <!-- CENTER: Solar Viz -->
+  <div class="viz-center">
+    <div class="canvas-wrap" style="height:340px;">
+      <canvas id="solarCanvas" class="main-canvas" height="340"></canvas>
+      <canvas id="solarRays" class="overlay-canvas"></canvas>
+    </div>
+    <div class="design-info" id="solarInfo">
+      <strong>Standard Silicon PV — Conventional Panel</strong>
+      Flat surface · PERC cell technology · Standard AR coating
+    </div>
+  </div>
+
+  <!-- RIGHT: Solar Metrics -->
+  <div class="panel" style="--accent-color:var(--yellow)">
+    <div class="panel-head">Solar Performance</div>
+    <div class="metric" style="--mc:var(--yellow)">
+      <div class="metric-label">Power Output</div>
+      <div class="metric-val" id="mSPow">0<span class="metric-unit">W</span></div>
+    </div>
+    <div class="metric" style="--mc:var(--green)">
+      <div class="metric-label">Panel Efficiency</div>
+      <div class="metric-val" id="mSEff">0<span class="metric-unit">%</span></div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric" style="--mc:var(--blue)">
+        <div class="metric-label">Light Absorption</div>
+        <div class="metric-val" id="mSAbs">0<span class="metric-unit">%</span></div>
+      </div>
+      <div class="metric" style="--mc:var(--red)">
+        <div class="metric-label">Reflection Loss</div>
+        <div class="metric-val" id="mSRef">0<span class="metric-unit">%</span></div>
+      </div>
+    </div>
+    <div class="metric" style="--mc:var(--orange)">
+      <div class="metric-label">Temperature Loss</div>
+      <div class="metric-val" id="mSTLoss">0<span class="metric-unit">%</span></div>
+    </div>
+    <div class="metric" style="--mc:var(--green)">
+      <div class="metric-label">Daily Energy Generation</div>
+      <div class="metric-val" id="mSDaily">0<span class="metric-unit">kWh</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Solar charts -->
+<div class="charts-row" id="solarCharts">
+  <div class="chart-card">
+    <div class="chart-title">▸ Panel Efficiency Comparison</div>
+    <canvas id="cSEff"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">▸ Power vs Irradiance (W)</div>
+    <canvas id="cSPow"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">▸ Light Absorption Comparison</div>
+    <canvas id="cLight"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">▸ Bio-Design Radar</div>
+    <canvas id="cRadar"></canvas>
+  </div>
+</div>
+
+</div><!-- end #moduleSolar -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sb-item" id="sbWindItem"><span class="sb-dot" style="background:var(--green);box-shadow:0 0 5px var(--green);"></span>WIND SIM ACTIVE</div>
+  <div class="sb-item" id="sbSolarItem" style="display:none"><span class="sb-dot" style="background:var(--yellow);box-shadow:0 0 5px var(--yellow);"></span>SOLAR SIM ACTIVE</div>
+  <span id="sbWind">WIND: 10 m/s</span>
+  <span id="sbMode">MODE: CONVENTIONAL</span>
+  <span id="sbSolar">IRRADIANCE: 800 W/m²</span>
+  <span style="margin-left:auto;color:rgba(255,255,255,0.15)">BIOMIMICRY ENERGY PRO © 2025</span>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════ */
+let wDesign = 'conv', sDesign = 'conv';
+let rotAngle = 0, lastTs = 0, turbPhase = 0;
+let wParticles = [], sRayPhases = [];
+const N_PARTICLES = 24, N_RAYS = 14;
+
+/* ══════════════════════════════════════════════════════════════
+   WIND DESIGN PROFILES
+══════════════════════════════════════════════════════════════ */
+const WIND = {
+  conv:  {cp:0.40, cl:1.05, cd:0.052, noiseBase:65, noiseK:0.80, ld:20, color:'#00e5a0', bc:'#a8e6cf', info:'<strong>NACA 0012 — Conventional Configuration</strong>Standard aerodynamic profile · Betz limit 59.3% · Pitch-optimised rotor'},
+  owl:   {cp:0.38, cl:1.18, cd:0.044, noiseBase:36, noiseK:0.30, ld:27, color:'#b48aff', bc:'#d8b4fe', info:'<strong>Owl-Inspired — Serrated Trailing Edge</strong>Comb micro-serrations break vortex shedding · −18 dB noise · Near-silent at low speeds'},
+  whale: {cp:0.44, cl:1.38, cd:0.037, noiseBase:57, noiseK:0.50, ld:37, color:'#2af4ff', bc:'#80deea', info:'<strong>Humpback Whale — Tubercle Leading Edge</strong>Sinusoidal bumps delay stall onset · +31% lift · Enhanced performance at variable wind'},
+  maple: {cp:0.42, cl:1.22, cd:0.048, noiseBase:50, noiseK:0.40, ld:25, color:'#ffb347', bc:'#ffd580', info:'<strong>Maple Samara — Autorotation Design + PowerCone</strong>Leading-edge vortex harvesting · Asymmetric camber · Low cut-in speed · PowerCone augments capture area'}
+};
+
+/* ══════════════════════════════════════════════════════════════
+   SOLAR DESIGN PROFILES
+══════════════════════════════════════════════════════════════ */
+const SOLAR = {
+  conv:      {baseEff:0.18, absBonus:0, refBase:0.08, tempK:0.004, color:'#ffd060', info:'<strong>Standard Silicon PV — Conventional Panel</strong>Flat surface · PERC cell technology · Standard AR coating'},
+  leaf:      {baseEff:0.21, absBonus:0.04, refBase:0.05, tempK:0.003, color:'#00e5a0', info:'<strong>Leaf-Inspired — Micro-Channel Cooling</strong>Vein-like cooling channels reduce operating temp · +3% efficiency · Passive thermal management'},
+  butterfly: {baseEff:0.23, absBonus:0.06, refBase:0.04, tempK:0.0035, color:'#b48aff', info:'<strong>Butterfly Wing — Nano Light Scattering</strong>Photonic nanostructures scatter light for deeper absorption · +5% gain · Multi-spectral capture'},
+  moth:      {baseEff:0.25, absBonus:0.08, refBase:0.02, tempK:0.003, color:'#2af4ff', info:'<strong>Moth Eye — Anti-Reflective Nano Bumps</strong>Gradient refractive index eliminates reflection · Minimal glare · +7% absorption across all angles'}
+};
+
+/* ══════════════════════════════════════════════════════════════
+   CANVAS SETUP
+══════════════════════════════════════════════════════════════ */
+const wC  = document.getElementById('windCanvas');
+const wpC = document.getElementById('windParticles');
+const wCtx  = wC.getContext('2d');
+const wpCtx = wpC.getContext('2d');
+
+const sC  = document.getElementById('solarCanvas');
+const srC = document.getElementById('solarRays');
+const sCtx  = sC.getContext('2d');
+const srCtx = srC.getContext('2d');
+
+function resizeAll() {
+  [wC,wpC].forEach(c=>{
+    c.width  = c.parentElement.clientWidth;
+    c.height = 340;
+  });
+  [sC,srC].forEach(c=>{
+    c.width  = c.parentElement.clientWidth;
+    c.height = 340;
+  });
+  initParticles();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PARTICLES
+══════════════════════════════════════════════════════════════ */
+function initParticles() {
+  wParticles = [];
+  for(let i=0;i<N_PARTICLES;i++) {
+    wParticles.push({
+      x: Math.random()*wC.width,
+      y: 40 + Math.random()*(wC.height-80),
+      size: Math.random()*1.8+0.6,
+      alpha: Math.random()*0.6+0.25,
+      dy: (Math.random()-0.5)*0.35
+    });
+  }
+  sRayPhases = Array.from({length:N_RAYS},(_,i)=>({
+    x: 40 + i*(sC.width/N_RAYS),
+    phase: Math.random()*Math.PI*2,
+    speed: 0.5+Math.random()*0.8,
+    len: 40+Math.random()*40
+  }));
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DRAW WIND TURBINE
+══════════════════════════════════════════════════════════════ */
+function drawTurbineBlade(ctx, R, scale, mode) {
+  if(mode==='conv') {
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-7*scale,-R*.3,-8*scale,-R*.7,-2*scale,-R);
+    ctx.lineTo(0,-R);
+    ctx.bezierCurveTo(5*scale,-R*.7,5*scale,-R*.3,0,0);
+    ctx.closePath();
+  } else if(mode==='owl') {
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-6*scale,-R*.3,-7*scale,-R*.7,-2*scale,-R);
+    ctx.lineTo(2*scale,-R);
+    for(let s=8;s>=0;s--) {
+      const t=s/8, y=-R*(1-t);
+      ctx.lineTo((s%2===0?6:2)*scale,y);
+    }
+    ctx.closePath();
+  } else if(mode==='whale') {
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    for(let s=0;s<=12;s++) {
+      const t=s/12, bx=-6*scale-Math.sin(s*1.1)*5*scale*(1-t*.5);
+      ctx.lineTo(bx,-R*t);
+    }
+    ctx.bezierCurveTo(4*scale,-R*.8,4*scale,-R*.4,0,0);
+  } else if(mode==='maple') {
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-14*scale,-R*.15,-18*scale,-R*.45,-12*scale,-R*.75);
+    ctx.bezierCurveTo(-9*scale,-R*.88,-4*scale,-R*.96,2*scale,-R);
+    ctx.lineTo(6*scale,-R*.97);
+    ctx.bezierCurveTo(10*scale,-R*.75,8*scale,-R*.4,5*scale,-R*.1);
+    ctx.lineTo(0,0);
+    ctx.closePath();
+  }
+}
+
+function drawWind(angle) {
+  const W=wC.width, H=wC.height;
+  wCtx.clearRect(0,0,W,H);
+
+  const cx=W/2, hubY=H*.38, tH=H*.52;
+  const sc=Math.min(W,H)/520;
+  const blades=parseInt(document.getElementById('selBlades').value);
+  const blen=parseFloat(document.getElementById('sBL').value);
+  const R=(blen/80)*175*sc;
+  const m=WIND[wDesign];
+  const wind=parseFloat(document.getElementById('sWS').value);
+
+  // Wake lines
+  if(wind>2) {
+    for(let i=0;i<5;i++) {
+      const sx=30+i*25, sy=14+i*11, a=Math.min(wind/25,1)*.3*(1-i*.17);
+      wCtx.beginPath();
+      wCtx.moveTo(cx,hubY);
+      wCtx.quadraticCurveTo(cx+sx*2,hubY+sy,cx+sx*4,hubY+i*7-18);
+      wCtx.strokeStyle=m.color; wCtx.globalAlpha=a;
+      wCtx.lineWidth=1.2; wCtx.setLineDash([3,6]); wCtx.stroke();
+      wCtx.beginPath();
+      wCtx.moveTo(cx,hubY);
+      wCtx.quadraticCurveTo(cx+sx*2,hubY-sy,cx+sx*4,hubY-i*7+18);
+      wCtx.strokeStyle=m.color; wCtx.globalAlpha=a;
+      wCtx.lineWidth=1.2; wCtx.stroke();
+      wCtx.setLineDash([]); wCtx.globalAlpha=1;
+    }
+  }
+
+  // Tower
+  const tg=wCtx.createLinearGradient(cx-12,0,cx+12,0);
+  tg.addColorStop(0,'#0a2535'); tg.addColorStop(.4,'#1e5575'); tg.addColorStop(1,'#071520');
+  wCtx.beginPath();
+  wCtx.moveTo(cx-8*sc,hubY+15);wCtx.lineTo(cx+8*sc,hubY+15);
+  wCtx.lineTo(cx+14*sc,hubY+tH);wCtx.lineTo(cx-14*sc,hubY+tH);
+  wCtx.closePath(); wCtx.fillStyle=tg; wCtx.fill();
+  wCtx.strokeStyle='rgba(0,229,160,0.12)'; wCtx.lineWidth=1; wCtx.stroke();
+
+  // Ground
+  const gg=wCtx.createRadialGradient(cx,hubY+tH,0,cx,hubY+tH,110);
+  gg.addColorStop(0,'rgba(0,229,160,0.12)'); gg.addColorStop(1,'transparent');
+  wCtx.beginPath(); wCtx.ellipse(cx,hubY+tH,110*sc,14*sc,0,0,Math.PI*2);
+  wCtx.fillStyle=gg; wCtx.fill();
+  wCtx.beginPath(); wCtx.ellipse(cx,hubY+tH,110*sc,5*sc,0,0,Math.PI*2);
+  wCtx.strokeStyle='rgba(0,229,160,0.2)'; wCtx.lineWidth=1; wCtx.stroke();
+
+  // Nacelle
+  wCtx.beginPath(); wCtx.roundRect(cx-22*sc,hubY+7*sc,44*sc,17*sc,3);
+  wCtx.fillStyle='#1a4555'; wCtx.fill();
+  wCtx.strokeStyle=m.color; wCtx.lineWidth=.8; wCtx.globalAlpha=.5; wCtx.stroke(); wCtx.globalAlpha=1;
+
+  // Rotor blades
+  wCtx.save(); wCtx.translate(cx,hubY); wCtx.rotate(angle*Math.PI/180);
+  for(let i=0;i<blades;i++) {
+    wCtx.save(); wCtx.rotate((360/blades)*i*Math.PI/180);
+    wCtx.shadowColor=m.color; wCtx.shadowBlur=8;
+    drawTurbineBlade(wCtx,R,sc,wDesign);
+    const bg=wCtx.createLinearGradient(-14*sc,-R,10*sc,0);
+    bg.addColorStop(0,m.bc); bg.addColorStop(.6,m.color+'cc'); bg.addColorStop(1,m.color+'55');
+    wCtx.fillStyle=bg; wCtx.fill();
+    wCtx.strokeStyle='rgba(255,255,255,0.1)'; wCtx.lineWidth=.5; wCtx.stroke();
+    wCtx.shadowBlur=0;
+    if(wDesign==='whale') {
+      for(let t=1;t<10;t++) {
+        const py=-R*(t/11), px=-6*sc-Math.sin(t*1.1)*5*sc*(1-t*.08);
+        wCtx.beginPath(); wCtx.arc(px,py,1.2*sc,0,Math.PI*2);
+        wCtx.fillStyle='rgba(42,244,255,0.6)'; wCtx.fill();
+      }
+    }
+    if(wDesign==='maple') {
+      [.25,.45,.62,.78,.91].forEach((t,vi)=>{
+        const vy=-R*t, vxL=(-14+vi*2)*sc*(1-t*.3);
+        wCtx.beginPath(); wCtx.moveTo(0,vy*.05);
+        wCtx.quadraticCurveTo(vxL*.5,vy*.6,vxL,vy);
+        wCtx.strokeStyle='rgba(255,220,100,0.3)'; wCtx.lineWidth=.5; wCtx.stroke();
+      });
+    }
+    wCtx.restore();
+  }
+  wCtx.restore();
+
+  // Hub
+  const hg=wCtx.createRadialGradient(cx,hubY,0,cx,hubY,12*sc);
+  hg.addColorStop(0,'#2a8a9a'); hg.addColorStop(1,'#0a3040');
+  wCtx.beginPath(); wCtx.arc(cx,hubY,12*sc,0,Math.PI*2);
+  wCtx.fillStyle=hg; wCtx.fill();
+  wCtx.strokeStyle=m.color; wCtx.lineWidth=1.5; wCtx.globalAlpha=.85; wCtx.stroke(); wCtx.globalAlpha=1;
+  wCtx.beginPath(); wCtx.arc(cx,hubY,4*sc,0,Math.PI*2);
+  wCtx.fillStyle=m.color; wCtx.shadowColor=m.color; wCtx.shadowBlur=14; wCtx.fill(); wCtx.shadowBlur=0;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   WIND PARTICLES
+══════════════════════════════════════════════════════════════ */
+function tickWindParticles(wind, turb) {
+  const W=wpC.width, H=wpC.height;
+  wpCtx.clearRect(0,0,W,H);
+  turbPhase+=.04;
+  const col=WIND[wDesign].color;
+  wParticles.forEach(p=>{
+    const wobble=Math.sin(turbPhase+p.y*.05)*turb*.15;
+    p.x+=(wind*.18)+wobble; p.y+=p.dy;
+    if(p.x>W+12) p.x=-12;
+    if(p.y<40||p.y>H-40) p.dy*=-1;
+    const tl=wind*1.3;
+    const g=wpCtx.createLinearGradient(p.x-tl,p.y,p.x,p.y);
+    g.addColorStop(0,'transparent'); g.addColorStop(1,col);
+    wpCtx.beginPath(); wpCtx.moveTo(p.x-tl,p.y); wpCtx.lineTo(p.x,p.y);
+    wpCtx.strokeStyle=g; wpCtx.globalAlpha=p.alpha*Math.min(wind/20,1);
+    wpCtx.lineWidth=p.size; wpCtx.stroke();
+    wpCtx.beginPath(); wpCtx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    wpCtx.fillStyle=col; wpCtx.globalAlpha=p.alpha*Math.min(wind/15,1); wpCtx.fill();
+    wpCtx.globalAlpha=1;
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DRAW SOLAR PANEL
+══════════════════════════════════════════════════════════════ */
+function drawSolar(irr, tilt, dust, arc) {
+  const W=sC.width, H=sC.height;
+  sCtx.clearRect(0,0,W,H);
+
+  const m=SOLAR[sDesign];
+  const cx=W/2, cy=H/2;
+  const pw=280, ph=160;
+  const tiltRad=tilt*Math.PI/180;
+
+  sCtx.save();
+  sCtx.translate(cx, cy);
+  // Draw tilted panel
+  const skewX=Math.sin(tiltRad)*ph*.4;
+  const scY=Math.cos(tiltRad);
+
+  // Panel shadow
+  sCtx.globalAlpha=.25;
+  sCtx.fillStyle='#000';
+  sCtx.beginPath();
+  sCtx.moveTo(-pw/2+skewX+12, ph/2*scY+8);
+  sCtx.lineTo(pw/2+skewX+12, ph/2*scY+8);
+  sCtx.lineTo(pw/2-skewX+12, -ph/2*scY+8);
+  sCtx.lineTo(-pw/2-skewX+12, -ph/2*scY+8);
+  sCtx.closePath(); sCtx.fill(); sCtx.globalAlpha=1;
+
+  // Panel body
+  const pg=sCtx.createLinearGradient(-pw/2,0,pw/2,0);
+  if(sDesign==='conv') {
+    pg.addColorStop(0,'#0a1a35'); pg.addColorStop(.5,'#0d2855'); pg.addColorStop(1,'#0a1a35');
+  } else if(sDesign==='leaf') {
+    pg.addColorStop(0,'#0a2515'); pg.addColorStop(.5,'#0d3825'); pg.addColorStop(1,'#0a2515');
+  } else if(sDesign==='butterfly') {
+    pg.addColorStop(0,'#1a0a30'); pg.addColorStop(.5,'#2d1055'); pg.addColorStop(1,'#1a0a30');
+  } else {
+    pg.addColorStop(0,'#050e15'); pg.addColorStop(.5,'#091c28'); pg.addColorStop(1,'#050e15');
+  }
+
+  sCtx.beginPath();
+  sCtx.moveTo(-pw/2-skewX, ph/2*scY);
+  sCtx.lineTo(pw/2-skewX, ph/2*scY);
+  sCtx.lineTo(pw/2+skewX, -ph/2*scY);
+  sCtx.lineTo(-pw/2+skewX, -ph/2*scY);
+  sCtx.closePath();
+  sCtx.fillStyle=pg; sCtx.fill();
+  sCtx.strokeStyle=m.color; sCtx.lineWidth=1.5; sCtx.globalAlpha=.6; sCtx.stroke(); sCtx.globalAlpha=1;
+
+  // Panel cells grid
+  const cellCols=6, cellRows=3;
+  sCtx.strokeStyle='rgba(255,255,255,0.08)'; sCtx.lineWidth=.8;
+  for(let ci=1;ci<cellCols;ci++) {
+    const t=ci/cellCols, x1=-pw/2*(1-2*t), xS=skewX*(1-2*t);
+    sCtx.beginPath();
+    sCtx.moveTo(x1-xS, ph/2*scY);
+    sCtx.lineTo(x1+xS, -ph/2*scY);
+    sCtx.stroke();
+  }
+  for(let ri=1;ri<cellRows;ri++) {
+    const t=ri/cellRows, ys=(1-2*t)*(ph/2*scY);
+    const xOff=skewX*(1-2*t);
+    sCtx.beginPath();
+    sCtx.moveTo(-pw/2+xOff, ys);
+    sCtx.lineTo(pw/2+xOff, ys);
+    sCtx.stroke();
+  }
+
+  // Surface texture overlays
+  if(sDesign==='leaf') {
+    // Vein micro-channels
+    sCtx.strokeStyle='rgba(0,229,160,0.2)'; sCtx.lineWidth=1;
+    for(let v=0;v<5;v++) {
+      const oy=(v-2)*30;
+      sCtx.beginPath();
+      sCtx.moveTo(-pw/2+skewX,oy*scY);
+      sCtx.quadraticCurveTo(0,(oy-20)*scY,pw/2-skewX,oy*scY);
+      sCtx.stroke();
+    }
+  } else if(sDesign==='butterfly') {
+    // Nano scatter dots
+    for(let i=0;i<40;i++) {
+      const bx=(Math.random()-.5)*pw*.9, by=(Math.random()-.5)*ph*.7*scY;
+      const xshift=skewX*((by/(ph*.5*scY)));
+      sCtx.beginPath(); sCtx.arc(bx+xshift,by,1.5,0,Math.PI*2);
+      sCtx.fillStyle='rgba(180,138,255,0.4)'; sCtx.fill();
+    }
+  } else if(sDesign==='moth') {
+    // Nano bumps grid
+    for(let r=-4;r<=4;r++) for(let c=-8;c<=8;c++) {
+      const bx=c*28, by=r*30*scY;
+      const xshift=skewX*(by/(ph*.5*scY+.001));
+      sCtx.beginPath(); sCtx.arc(bx+xshift,by,3,0,Math.PI*2);
+      sCtx.strokeStyle='rgba(42,244,255,0.25)'; sCtx.lineWidth=.5; sCtx.stroke();
+    }
+  }
+
+  // Dust overlay
+  if(dust>5) {
+    sCtx.globalAlpha=dust*.004;
+    sCtx.fillStyle='#a08060';
+    sCtx.beginPath();
+    sCtx.moveTo(-pw/2-skewX,ph/2*scY);
+    sCtx.lineTo(pw/2-skewX,ph/2*scY);
+    sCtx.lineTo(pw/2+skewX,-ph/2*scY);
+    sCtx.lineTo(-pw/2+skewX,-ph/2*scY);
+    sCtx.closePath(); sCtx.fill(); sCtx.globalAlpha=1;
+  }
+
+  // Frame
+  sCtx.beginPath();
+  sCtx.moveTo(-pw/2-skewX,ph/2*scY);
+  sCtx.lineTo(pw/2-skewX,ph/2*scY);
+  sCtx.lineTo(pw/2+skewX,-ph/2*scY);
+  sCtx.lineTo(-pw/2+skewX,-ph/2*scY);
+  sCtx.closePath();
+  sCtx.strokeStyle=m.color; sCtx.lineWidth=2; sCtx.globalAlpha=.8; sCtx.stroke(); sCtx.globalAlpha=1;
+
+  // Light glow from irradiance
+  const gAlpha=Math.min(irr/1000,.7)*.3;
+  const lg=sCtx.createRadialGradient(skewX,-ph*.2*scY,0,skewX,-ph*.2*scY,200);
+  lg.addColorStop(0,m.color+'33'); lg.addColorStop(1,'transparent');
+  sCtx.beginPath();
+  sCtx.moveTo(-pw/2-skewX,ph/2*scY);
+  sCtx.lineTo(pw/2-skewX,ph/2*scY);
+  sCtx.lineTo(pw/2+skewX,-ph/2*scY);
+  sCtx.lineTo(-pw/2+skewX,-ph/2*scY);
+  sCtx.closePath();
+  sCtx.fillStyle=lg; sCtx.globalAlpha=gAlpha; sCtx.fill(); sCtx.globalAlpha=1;
+
+  // Mount legs
+  sCtx.strokeStyle='#334455'; sCtx.lineWidth=5; sCtx.lineCap='round';
+  sCtx.beginPath(); sCtx.moveTo(-pw*.2-skewX,ph/2*scY); sCtx.lineTo(-pw*.2,H*.42); sCtx.stroke();
+  sCtx.beginPath(); sCtx.moveTo(pw*.2-skewX,ph/2*scY); sCtx.lineTo(pw*.2,H*.42); sCtx.stroke();
+  sCtx.lineCap='butt';
+
+  // Ground line
+  const grdG=sCtx.createLinearGradient(-200,H*.42,200,H*.42);
+  grdG.addColorStop(0,'transparent'); grdG.addColorStop(.5,m.color+'40'); grdG.addColorStop(1,'transparent');
+  sCtx.beginPath(); sCtx.moveTo(-200,H*.42); sCtx.lineTo(200,H*.42);
+  sCtx.strokeStyle=grdG; sCtx.lineWidth=1; sCtx.stroke();
+
+  sCtx.restore();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SOLAR RAYS
+══════════════════════════════════════════════════════════════ */
+function tickSolarRays(irr, arc, tilt) {
+  const W=srC.width, H=srC.height;
+  srCtx.clearRect(0,0,W,H);
+  if(irr<250) return;
+
+  const col=SOLAR[sDesign].color;
+  const alpha=Math.min(irr/1000,.85)*.6;
+  const rayAngle=(tilt+20)*Math.PI/180;
+
+  sRayPhases.forEach((r,i)=>{
+    r.phase+=r.speed*.02;
+    const t=(r.phase % 1);
+    const startY=-20;
+    const endY=H*.58;
+    const cy=startY+(endY-startY)*t;
+    const len=r.len;
+    const x=80+i*((W-160)/N_RAYS);
+
+    srCtx.save();
+    srCtx.translate(x,cy);
+    srCtx.rotate(rayAngle);
+
+    const rg=srCtx.createLinearGradient(0,-len/2,0,len/2);
+    rg.addColorStop(0,'transparent');
+    rg.addColorStop(.4,col);
+    rg.addColorStop(1,'transparent');
+    srCtx.beginPath(); srCtx.moveTo(0,-len/2); srCtx.lineTo(0,len/2);
+    srCtx.strokeStyle=rg; srCtx.globalAlpha=alpha*(1-arc*.003);
+    srCtx.lineWidth=1.5; srCtx.stroke();
+
+    // Reflection ray
+    if(arc<80) {
+      srCtx.rotate(-rayAngle*2);
+      const reflAlpha=alpha*(1-arc/100)*.5;
+      const rg2=srCtx.createLinearGradient(0,0,0,-len);
+      rg2.addColorStop(0,col); rg2.addColorStop(1,'transparent');
+      srCtx.beginPath(); srCtx.moveTo(0,0); srCtx.lineTo(0,-len);
+      srCtx.strokeStyle=rg2; srCtx.globalAlpha=reflAlpha; srCtx.lineWidth=1; srCtx.stroke();
+    }
+    srCtx.restore();
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COMPUTE WIND METRICS
+══════════════════════════════════════════════════════════════ */
+function computeWind() {
+  const ws    = parseFloat(document.getElementById('sWS').value);
+  const turb  = parseFloat(document.getElementById('sTurb').value);
+  const pitch = parseFloat(document.getElementById('sPitch').value);
+  const bl    = parseFloat(document.getElementById('sBL').value);
+  const rho   = parseFloat(document.getElementById('sRho').value);
+  const rpm   = parseFloat(document.getElementById('sRPM').value);
+  const blades= parseInt(document.getElementById('selBlades').value);
+
+  // Labels
+  document.getElementById('vWS').textContent    = ws.toFixed(1);
+  document.getElementById('vTurb').textContent  = turb;
+  document.getElementById('vPitch').textContent = pitch;
+  document.getElementById('vBL').textContent    = bl;
+  document.getElementById('vRho').textContent   = rho.toFixed(2);
+  document.getElementById('vRPM').textContent   = rpm;
+
+  // Slider fills
+  ['sWS','sTurb','sPitch','sBL','sRho','sRPM'].forEach(id=>{
+    const el=document.getElementById(id);
+    const p=((el.value-el.min)/(el.max-el.min)*100).toFixed(1);
+    el.style.setProperty('--p',p+'%');
+  });
+
+  const m = WIND[wDesign];
+  const pitchF  = 1-Math.abs(pitch-7)*0.013;
+  const turbF   = 1-turb*0.004;
+  const bladeF  = 0.88+blades*0.04;
+  const cp = Math.max(0.04, m.cp*pitchF*turbF*bladeF);
+  const area = Math.PI*bl*bl;
+  const power = 0.5*rho*area*Math.pow(ws,3)*cp/1000;
+  const eff = (cp/0.593)*100;
+  const loss = 100-eff;
+  const noise = m.noiseBase+ws*m.noiseK+turb*.06;
+  const cl = m.cl*pitchF;
+  const cd = m.cd*(1+turb*.003);
+  const ld = cl/cd;
+
+  setMetric('mWPow',  power.toFixed(1), 'kW',  Math.min(power/5000,1));
+  setMetric('mWCL',   cl.toFixed(2),    '',    Math.min(cl/1.5,1));
+  setMetric('mWCD',   cd.toFixed(3),    '',    1-Math.min(cd/.1,1));
+  setMetric('mWLD',   ld.toFixed(1),    '',    Math.min(ld/40,1));
+  setMetric('mWEff',  eff.toFixed(1),   '%',   eff/100);
+  setMetric('mWNoise',noise.toFixed(0), 'dB',  1-Math.min((noise-30)/45,1));
+  setMetric('mWLoss', loss.toFixed(1),  '%',   1-loss/70);
+
+  // PowerCone
+  const cone=document.getElementById('powerCone');
+  if(wDesign==='maple') { cone.classList.add('visible'); }
+  else { cone.classList.remove('visible'); }
+
+  // Status bar
+  document.getElementById('sbWind').textContent='WIND: '+ws.toFixed(1)+' m/s';
+  document.getElementById('sbMode').textContent='MODE: '+wDesign.toUpperCase();
+
+  updateWindCharts(ws, power, noise, eff, rho, bl, cp);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COMPUTE SOLAR METRICS
+══════════════════════════════════════════════════════════════ */
+function computeSolar() {
+  const irr   = parseFloat(document.getElementById('sIrr').value);
+  const tilt  = parseFloat(document.getElementById('sTilt').value);
+  const temp  = parseFloat(document.getElementById('sTemp').value);
+  const dust  = parseFloat(document.getElementById('sDust').value);
+  const area  = parseFloat(document.getElementById('sArea').value);
+  const arc   = parseFloat(document.getElementById('sARC').value);
+
+  document.getElementById('vIrr').textContent  = irr;
+  document.getElementById('vTilt').textContent = tilt;
+  document.getElementById('vTemp').textContent = temp;
+  document.getElementById('vDust').textContent = dust;
+  document.getElementById('vArea').textContent = area;
+  document.getElementById('vARC').textContent  = arc;
+
+  ['sIrr','sTilt','sTemp','sDust','sArea','sARC'].forEach(id=>{
+    const el=document.getElementById(id);
+    const p=((el.value-el.min)/(el.max-el.min)*100).toFixed(1);
+    el.style.setProperty('--p',p+'%');
+    el.style.setProperty('--accent-color','var(--yellow)');
+  });
+
+  const m=SOLAR[sDesign];
+  const tiltEff=Math.cos((tilt-25)*Math.PI/180)*0.95+0.05;
+  const tempLoss=Math.max(0,(temp-25)*m.tempK);
+  const dustLoss=dust*0.003;
+  const arcBonus=arc*.0006;
+  const eff=Math.min(0.40, m.baseEff*(1-tempLoss-dustLoss)+arcBonus+m.absBonus);
+  const refLoss=(m.refBase*(1-arc*.008))*100;
+  const absorption=Math.min(99, (1-m.refBase*(1-arc*.008))*100+m.absBonus*100);
+  const irEff=irr*tiltEff;
+  const power=eff*area*irEff;
+  const daily=power*5/1000;
+
+  setSolarMetric('mSPow',   power.toFixed(1),   'W',   Math.min(power/2000,1));
+  setSolarMetric('mSEff',   (eff*100).toFixed(1),'%',  eff/.4);
+  setSolarMetric('mSAbs',   absorption.toFixed(1),'%', absorption/100);
+  setSolarMetric('mSRef',   Math.max(0,refLoss).toFixed(1),'%', 1-refLoss/20);
+  setSolarMetric('mSTLoss', (tempLoss*100).toFixed(1), '%', 1-tempLoss);
+  setSolarMetric('mSDaily', daily.toFixed(2),   'kWh', Math.min(daily/10,1));
+
+  document.getElementById('sbSolar').textContent='IRRADIANCE: '+irr+' W/m²';
+
+  updateSolarCharts(eff, absorption, refLoss, irr, area);
+  drawSolar(irr, tilt, dust, arc);
+  tickSolarRays(irr, arc, tilt);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   METRIC HELPERS
+══════════════════════════════════════════════════════════════ */
+function setMetric(id, val, unit, fill) {
+  const el=document.getElementById(id);
+  el.innerHTML=val+(unit?`<span class="metric-unit">${unit}</span>`:'');
+  el.closest('.metric').style.setProperty('--fill',(Math.max(0,Math.min(1,fill||0))*100)+'%');
+}
+function setSolarMetric(id, val, unit, fill) {
+  const el=document.getElementById(id);
+  el.innerHTML=val+(unit?`<span class="metric-unit">${unit}</span>`:'');
+  el.closest('.metric').style.setProperty('--fill',(Math.max(0,Math.min(1,fill||0))*100)+'%');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CHARTS
+══════════════════════════════════════════════════════════════ */
+Chart.defaults.color='rgba(200,225,240,0.5)';
+Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+
+const baseChartOpts = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'rgba(200,225,240,0.5)',font:{size:8,family:'JetBrains Mono'},boxWidth:8,padding:6}}},
+  scales:{
+    x:{ticks:{color:'rgba(200,225,240,0.35)',font:{size:8}},grid:{color:'rgba(255,255,255,0.04)'}},
+    y:{ticks:{color:'rgba(200,225,240,0.35)',font:{size:8}},grid:{color:'rgba(255,255,255,0.05)'}}
+  }
+};
+
+// ── WIND CHARTS ──
+const effChart = new Chart(document.getElementById('cEff'), {
+  type:'bar',
+  data:{
+    labels:['Conv','Owl','Whale','Maple'],
+    datasets:[
+      {label:'Cp×100',data:[40,38,44,42],backgroundColor:['rgba(0,229,160,.7)','rgba(180,138,255,.7)','rgba(42,244,255,.7)','rgba(255,179,71,.7)'],borderRadius:3},
+      {label:'L/D÷2', data:[10,13.5,18.5,12.5],backgroundColor:['rgba(0,229,160,.3)','rgba(180,138,255,.3)','rgba(42,244,255,.3)','rgba(255,179,71,.3)'],borderRadius:3}
+    ]
+  },
+  options:{...baseChartOpts}
+});
+
+const powChart = new Chart(document.getElementById('cPow'), {
+  type:'line',
+  data:{
+    labels:['0','3','5','8','10','12','15','18','20','25'],
+    datasets:[
+      {label:'Conv', data:[0,2,12,50,110,200,380,550,700,900],borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,.08)',tension:.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Owl',  data:[0,2,11,47,104,190,360,520,660,860],borderColor:'#b48aff',backgroundColor:'rgba(180,138,255,.06)',tension:.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Whale',data:[0,3,14,58,128,232,440,640,810,1040],borderColor:'#2af4ff',backgroundColor:'rgba(42,244,255,.06)',tension:.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Maple',data:[0,3,13,54,118,214,405,590,748,960],borderColor:'#ffb347',backgroundColor:'rgba(255,179,71,.06)',tension:.4,fill:true,pointRadius:2,borderWidth:2}
+    ]
+  },
+  options:{...baseChartOpts}
+});
+
+const noiseChart = new Chart(document.getElementById('cNoise'), {
+  type:'bar',
+  data:{
+    labels:['Conv','Owl','Whale','Maple'],
+    datasets:[{
+      label:'Noise (dB)',
+      data:[74.6,39.6,63,54.8],
+      backgroundColor:['rgba(255,79,110,.75)','rgba(180,138,255,.75)','rgba(42,244,255,.75)','rgba(255,179,71,.75)'],
+      borderRadius:4
+    }]
+  },
+  options:{...baseChartOpts}
+});
+
+const ldChart = new Chart(document.getElementById('cLD'), {
+  type:'bar',
+  data:{
+    labels:['Conv','Owl','Whale','Maple'],
+    datasets:[{
+      label:'L/D Ratio',
+      data:[20,27,37,25],
+      backgroundColor:['rgba(0,229,160,.7)','rgba(180,138,255,.7)','rgba(42,244,255,.7)','rgba(255,179,71,.7)'],
+      borderRadius:4
+    }]
+  },
+  options:{...baseChartOpts}
+});
+
+// ── SOLAR CHARTS ──
+const sEffChart = new Chart(document.getElementById('cSEff'), {
+  type:'bar',
+  data:{
+    labels:['Conv','Leaf','Butterfly','Moth'],
+    datasets:[{
+      label:'Base Efficiency %',
+      data:[18,21,23,25],
+      backgroundColor:['rgba(255,208,96,.75)','rgba(0,229,160,.75)','rgba(180,138,255,.75)','rgba(42,244,255,.75)'],
+      borderRadius:4
+    }]
+  },
+  options:{...baseChartOpts}
+});
+
+const sPowChart = new Chart(document.getElementById('cSPow'), {
+  type:'line',
+  data:{
+    labels:['200','300','400','500','600','700','800','900','1000'],
+    datasets:[
+      {label:'Conv',      data:[],borderColor:'#ffd060',backgroundColor:'rgba(255,208,96,.07)',tension:.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Leaf',      data:[],borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,.07)',tension:.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Butterfly', data:[],borderColor:'#b48aff',backgroundColor:'rgba(180,138,255,.07)',tension:.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Moth',      data:[],borderColor:'#2af4ff',backgroundColor:'rgba(42,244,255,.07)',tension:.4,fill:true,pointRadius:2,borderWidth:2}
+    ]
+  },
+  options:{...baseChartOpts}
+});
+
+const lightChart = new Chart(document.getElementById('cLight'), {
+  type:'bar',
+  data:{
+    labels:['Conv','Leaf','Butterfly','Moth'],
+    datasets:[
+      {label:'Absorption %', data:[70,78,85,95],backgroundColor:['rgba(255,208,96,.7)','rgba(0,229,160,.7)','rgba(180,138,255,.7)','rgba(42,244,255,.7)'],borderRadius:3},
+      {label:'Reflect Loss %',data:[8,5,4,2],backgroundColor:['rgba(255,79,110,.5)','rgba(255,79,110,.4)','rgba(255,79,110,.3)','rgba(255,79,110,.2)'],borderRadius:3}
+    ]
+  },
+  options:{...baseChartOpts}
+});
+
+const radarChart = new Chart(document.getElementById('cRadar'), {
+  type:'radar',
+  data:{
+    labels:['Absorption','Efficiency','Low Reflect','Thermal','Durability'],
+    datasets:[
+      {label:'Conv',      data:[70,60,65,55,90], borderColor:'#ffd060',backgroundColor:'rgba(255,208,96,.1)',pointRadius:2,borderWidth:1.5},
+      {label:'Leaf',      data:[78,72,72,90,85], borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,.1)',pointRadius:2,borderWidth:1.5},
+      {label:'Butterfly', data:[85,80,78,72,78], borderColor:'#b48aff',backgroundColor:'rgba(180,138,255,.1)',pointRadius:2,borderWidth:1.5},
+      {label:'Moth',      data:[95,88,95,80,82], borderColor:'#2af4ff',backgroundColor:'rgba(42,244,255,.1)',pointRadius:2,borderWidth:1.5}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'rgba(200,225,240,0.5)',font:{size:8,family:'JetBrains Mono'},boxWidth:8,padding:4}}},
+    scales:{r:{ticks:{color:'rgba(200,225,240,0.3)',backdropColor:'transparent',font:{size:7}},grid:{color:'rgba(255,255,255,0.07)'},pointLabels:{color:'rgba(200,225,240,0.5)',font:{size:7,family:'JetBrains Mono'}}}}
+  }
+});
+
+function updateWindCharts(ws, power, noise, eff, rho, bl, cp) {
+  const area=Math.PI*bl*bl;
+  const ws_arr=[0,3,5,8,10,12,15,18,20,25];
+  const idx=['conv','owl','whale','maple'];
+  powChart.data.datasets.forEach((ds,i)=>{
+    const m=WIND[idx[i]];
+    ds.data=ws_arr.map(v=>+(0.5*rho*area*v**3*m.cp/1000).toFixed(1));
+  });
+  powChart.update('none');
+  noiseChart.data.datasets[0].data=idx.map(k=>+(WIND[k].noiseBase+ws*WIND[k].noiseK).toFixed(1));
+  noiseChart.update('none');
+  effChart.data.datasets[0].data=idx.map(k=>+(WIND[k].cp*100).toFixed(1));
+  effChart.update('none');
+  ldChart.data.datasets[0].data=idx.map(k=>WIND[k].ld);
+  ldChart.update('none');
+}
+
+function updateSolarCharts(eff, absorption, refLoss, irr, area) {
+  const irrArr=[200,300,400,500,600,700,800,900,1000];
+  const sKeys=['conv','leaf','butterfly','moth'];
+  sPowChart.data.datasets.forEach((ds,i)=>{
+    const m=SOLAR[sKeys[i]];
+    ds.data=irrArr.map(v=>+(m.baseEff*area*v).toFixed(1));
+  });
+  sPowChart.update('none');
+  lightChart.data.datasets[0].data=sKeys.map(k=>+((1-SOLAR[k].refBase)*100+SOLAR[k].absBonus*100).toFixed(1));
+  lightChart.data.datasets[1].data=sKeys.map(k=>+(SOLAR[k].refBase*100).toFixed(1));
+  lightChart.update('none');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MODULE SWITCHER
+══════════════════════════════════════════════════════════════ */
+function switchModule(mod) {
+  document.getElementById('moduleWind').classList.toggle('visible', mod==='wind');
+  document.getElementById('moduleSolar').classList.toggle('visible', mod==='solar');
+  document.getElementById('navWind').classList.toggle('active', mod==='wind');
+  document.getElementById('navSolar').classList.toggle('active', mod==='solar');
+  document.getElementById('sbWindItem').style.display  = mod==='wind'  ? 'flex' : 'none';
+  document.getElementById('sbSolarItem').style.display = mod==='solar' ? 'flex' : 'none';
+  // Re-trigger resize so canvases get correct dimensions after show
+  setTimeout(()=>{ resizeAll(); if(mod==='wind') computeWind(); else computeSolar(); }, 50);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MAIN ANIMATION LOOP
+══════════════════════════════════════════════════════════════ */
+function loop(ts) {
+  const dt=Math.min((ts-lastTs)/1000,.05);
+  lastTs=ts;
+
+  const ws=parseFloat(document.getElementById('sWS').value);
+  const turb=parseFloat(document.getElementById('sTurb').value);
+  const rpm=parseFloat(document.getElementById('sRPM').value);
+  const turbW=Math.sin(turbPhase*.7)*turb*.05;
+  if(ws>.5) rotAngle=(rotAngle+(rpm/60)*360*dt*(1+turbW))%360;
+
+  if(document.getElementById('moduleWind').classList.contains('visible')) {
+    drawWind(rotAngle);
+    tickWindParticles(ws,turb);
+    const cone=document.getElementById('powerCone');
+    if(wDesign==='maple') cone.style.transform=`rotate(${rotAngle*2}deg)`;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   EVENT LISTENERS
+══════════════════════════════════════════════════════════════ */
+document.querySelectorAll('[data-wdesign]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-wdesign]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    wDesign=btn.dataset.wdesign;
+    document.getElementById('windInfo').innerHTML=WIND[wDesign].info;
+    computeWind();
+  });
+});
+
+document.querySelectorAll('[data-sdesign]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-sdesign]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    sDesign=btn.dataset.sdesign;
+    document.getElementById('solarInfo').innerHTML=SOLAR[sDesign].info;
+    computeSolar();
+  });
+});
+
+document.querySelectorAll('input[type=range],select').forEach(el=>{
+  el.addEventListener('input',()=>{ computeWind(); computeSolar(); });
+});
+
+/* ══════════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════════ */
+window.addEventListener('resize',()=>{ resizeAll(); computeWind(); computeSolar(); });
+resizeAll();
+computeWind();
+computeSolar();
+requestAnimationFrame(ts=>{ lastTs=ts; loop(ts); });
+</script>
+</body>
+</html>
